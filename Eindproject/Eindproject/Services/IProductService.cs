@@ -1,0 +1,38 @@
+using Eindproject.DTOs;
+
+namespace Eindproject.Services;
+
+public interface IProductService
+{
+    Task<IReadOnlyList<ProductDto>> GetProductsAsync(
+        string? query = null,
+        string? category = null,
+        string? city = null,
+        decimal? minPrice = null,
+        decimal? maxPrice = null,
+        string? state = null,
+        string? status = null,
+        CancellationToken cancellationToken = default);
+
+    Task<ProductDto?> GetProductByIdAsync(int id, CancellationToken cancellationToken = default);
+
+    Task<ProductDto> CreateProductAsync(
+        ProductDto input,
+        int? sellerId = null,
+        CancellationToken cancellationToken = default);
+
+    Task<ProductDto?> UpdateProductAsync(
+        int id,
+        ProductDto input,
+        CancellationToken cancellationToken = default);
+
+    Task<bool> DeleteProductAsync(int id, CancellationToken cancellationToken = default);
+
+    Task<BidDto?> AddBidAsync(
+        int listingId,
+        decimal amount,
+        int? bidderId = null,
+        CancellationToken cancellationToken = default);
+
+    Task<IReadOnlyList<CategoryDto>> GetCategoriesAsync(CancellationToken cancellationToken = default);
+}
