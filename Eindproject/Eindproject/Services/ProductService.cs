@@ -80,7 +80,7 @@ public class ProductService(
     {
         await productRepository.EnsureSeedDataAsync(cancellationToken);
 
-        var listing = await productRepository.GetByIdAsync(id, cancellationToken);
+        var listing = await productRepository.GetByIdAsync(id, cancellationToken: cancellationToken);
         if (listing is null)
         {
             return null;
@@ -96,6 +96,11 @@ public class ProductService(
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(input);
+
+        if (input.PriceAmount < 0)
+        {
+            throw new ArgumentException("Price cannot be negative.", nameof(input));
+        }
 
         var title = string.IsNullOrWhiteSpace(input.Title) ? "Second-hand item" : input.Title.Trim();
         if (title.Length > 150) title = title[..150];
@@ -199,8 +204,54 @@ public class ProductService(
         return MapToDto(updated, profiles.GetValueOrDefault(updated.SellerId), input.City, input.Lat, input.Lon);
     }
 
-    public async Task<bool> DeleteProductAsync(int id, CancellationToken cancellationToken = default)
+    public async Task<ProductDto?> MarkAsSoldAsync(int id, CancellationToken cancellationToken = default)
     {
+        return await UpdateStatusAsync(id, "sold", cancellationToken);
+    }
+
+    public async Task<ProductDto?> UpdateStatusAsync(
+        int id,
+        string status,
+        CancellationToken cancellationToken = default)
+    {
+        if (string.IsNullOrWhiteSpace(status))
+        {
+            throw new ArgumentException("Status is required.", nameof(status));
+        }
+
+        var normalized = status.Trim().ToLowerInvariant();
+        if (!AllowedStatuses.Contains(normalized))
+        {
+            throw new ArgumentException(
+                $"Invalid status '{status}'. Allowed values: active, reserved, sold, draft, archived.",
+                nameof(status));
+        }
+
+        var updated = await productRepository.UpdateStatusAsync(id, normalized, cancellationToken);
+        if (updated is null)
+        {
+            return null;
+        }
+
+        var profiles = await productRepository.GetSellerProfilesAsync([updated.SellerId], cancellationToken);
+        return MapToDto(updated, profiles.GetValueOrDefault(updated.SellerId));
+    }
+
+    public Task<bool> SoftDeleteProductAsync(int id, CancellationToken cancellationToken = default)
+    {
+        return productRepository.SoftDeleteAsync(id, cancellationToken);
+    }
+
+    public async Task<bool> DeleteProductAsync(
+        int id,
+        bool permanent = false,
+        CancellationToken cancellationToken = default)
+    {
+        if (!permanent)
+        {
+            return await SoftDeleteProductAsync(id, cancellationToken);
+        }
+
         var deletedImages = await productRepository.DeleteAsync(id, cancellationToken);
         if (deletedImages is null)
         {

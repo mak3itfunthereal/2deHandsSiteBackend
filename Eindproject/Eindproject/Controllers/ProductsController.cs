@@ -65,7 +65,7 @@ public class ProductsController(IProductService productService) : ControllerBase
                 cancellationToken);
             return CreatedAtAction(nameof(GetById), new { id = created.Id }, created);
         }
-        catch (ImageValidationException ex)
+        catch (Exception ex) when (ex is ImageValidationException or ArgumentException)
         {
             return BadRequest(new { message = ex.Message });
         }
@@ -87,17 +87,76 @@ public class ProductsController(IProductService productService) : ControllerBase
 
             return Ok(updated);
         }
-        catch (ImageValidationException ex)
+        catch (Exception ex) when (ex is ImageValidationException or ArgumentException)
         {
             return BadRequest(new { message = ex.Message });
         }
     }
 
-    [HttpDelete("{id:int}")]
-    public async Task<IActionResult> Delete(int id, CancellationToken cancellationToken)
+    [HttpPatch("{id:int}/sold")]
+    public async Task<ActionResult<ProductDto>> MarkAsSold(int id, CancellationToken cancellationToken)
     {
-        var removed = await productService.DeleteProductAsync(id, cancellationToken);
-        return Ok(new { success = removed });
+        var updated = await productService.MarkAsSoldAsync(id, cancellationToken);
+        if (updated is null)
+        {
+            return NotFound(new { error = $"Product with ID {id} not found." });
+        }
+
+        return Ok(updated);
+    }
+
+    [HttpPatch("{id:int}/status")]
+    public async Task<ActionResult<ProductDto>> UpdateStatus(
+        int id,
+        [FromBody] UpdateProductStatusRequestDto request,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            var updated = await productService.UpdateStatusAsync(id, request.Status, cancellationToken);
+            if (updated is null)
+            {
+                return NotFound(new { error = $"Product with ID {id} not found." });
+            }
+
+            return Ok(updated);
+        }
+        catch (ArgumentException ex)
+        {
+            return BadRequest(new { message = ex.Message });
+        }
+    }
+
+    [HttpPatch("{id:int}/soft-delete")]
+    public async Task<IActionResult> SoftDelete(int id, CancellationToken cancellationToken)
+    {
+        var removed = await productService.SoftDeleteProductAsync(id, cancellationToken);
+        if (!removed)
+        {
+            return NotFound(new { error = $"Product with ID {id} not found." });
+        }
+
+        return Ok(new { success = true, softDeleted = true, status = "archived" });
+    }
+
+    [HttpDelete("{id:int}")]
+    public async Task<IActionResult> Delete(
+        int id,
+        [FromQuery] bool permanent = false,
+        CancellationToken cancellationToken = default)
+    {
+        var removed = await productService.DeleteProductAsync(id, permanent, cancellationToken);
+        if (!removed)
+        {
+            return NotFound(new { error = $"Product with ID {id} not found." });
+        }
+
+        return Ok(new
+        {
+            success = true,
+            softDeleted = !permanent,
+            status = permanent ? "deleted" : "archived"
+        });
     }
 
     [HttpPost("{id:int}/bids")]
@@ -122,8 +181,8 @@ public class ProductsController(IProductService productService) : ControllerBase
 
     private int? TryGetCurrentUserId()
     {
-        var userIdValue = User.FindFirstValue(ClaimTypes.NameIdentifier)
-            ?? User.FindFirstValue(JwtRegisteredClaimNames.Sub);
+        var userIdValue = User?.FindFirstValue(ClaimTypes.NameIdentifier)
+            ?? User?.FindFirstValue(JwtRegisteredClaimNames.Sub);
         return int.TryParse(userIdValue, out var userId) ? userId : null;
     }
 }

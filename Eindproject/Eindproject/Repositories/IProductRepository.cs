@@ -15,7 +15,10 @@ public interface IProductRepository
         string? status = null,
         CancellationToken cancellationToken = default);
 
-    Task<Listing?> GetByIdAsync(int id, CancellationToken cancellationToken = default);
+    Task<Listing?> GetByIdAsync(
+        int id,
+        bool includeArchived = false,
+        CancellationToken cancellationToken = default);
 
     Task<Dictionary<int, UserProfile>> GetSellerProfilesAsync(
         IEnumerable<int> sellerIds,
@@ -40,6 +43,15 @@ public interface IProductRepository
         int id,
         Action<Listing> updateAction,
         IReadOnlyList<string>? imageUrls,
+        CancellationToken cancellationToken = default);
+
+    Task<Listing?> UpdateStatusAsync(
+        int id,
+        string status,
+        CancellationToken cancellationToken = default);
+
+    Task<bool> SoftDeleteAsync(
+        int id,
         CancellationToken cancellationToken = default);
 
     Task<IReadOnlyList<string>?> DeleteAsync(int id, CancellationToken cancellationToken = default);

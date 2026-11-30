@@ -46,6 +46,11 @@ public class CreateBidRequestDto
     public string? BidderName { get; set; }
 }
 
+public class UpdateProductStatusRequestDto
+{
+    public string Status { get; set; } = string.Empty;
+}
+
 public class CategoryDto
 {
     public int Id { get; set; }

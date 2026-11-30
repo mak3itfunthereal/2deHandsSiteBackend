@@ -294,16 +294,26 @@ public class ProductRepository(ApplicationDbContext context) : IProductRepositor
             .ToListAsync(cancellationToken);
     }
 
-    public async Task<Listing?> GetByIdAsync(int id, CancellationToken cancellationToken = default)
+    public async Task<Listing?> GetByIdAsync(
+        int id,
+        bool includeArchived = false,
+        CancellationToken cancellationToken = default)
     {
-        return await context.Listings
+        var query = context.Listings
             .AsNoTracking()
             .Include(l => l.Category)
             .Include(l => l.Seller)
             .Include(l => l.Images)
             .Include(l => l.Bids)
                 .ThenInclude(b => b.Bidder)
-            .FirstOrDefaultAsync(l => l.Id == id, cancellationToken);
+            .Where(l => l.Id == id);
+
+        if (!includeArchived)
+        {
+            query = query.Where(l => l.Status != "archived");
+        }
+
+        return await query.FirstOrDefaultAsync(cancellationToken);
     }
 
     public async Task<Dictionary<int, UserProfile>> GetSellerProfilesAsync(
@@ -399,7 +409,7 @@ public class ProductRepository(ApplicationDbContext context) : IProductRepositor
         context.Listings.Add(listing);
         await context.SaveChangesAsync(cancellationToken);
 
-        return await GetByIdAsync(listing.Id, cancellationToken) ?? listing;
+        return await GetByIdAsync(listing.Id, includeArchived: true, cancellationToken) ?? listing;
     }
 
     public async Task<Listing?> UpdateAsync(
@@ -410,7 +420,7 @@ public class ProductRepository(ApplicationDbContext context) : IProductRepositor
     {
         var listing = await context.Listings
             .Include(l => l.Images)
-            .FirstOrDefaultAsync(l => l.Id == id, cancellationToken);
+            .FirstOrDefaultAsync(l => l.Id == id && l.Status != "archived", cancellationToken);
 
         if (listing is null)
         {
@@ -435,7 +445,43 @@ public class ProductRepository(ApplicationDbContext context) : IProductRepositor
         }
 
         await context.SaveChangesAsync(cancellationToken);
-        return await GetByIdAsync(listing.Id, cancellationToken);
+        return await GetByIdAsync(listing.Id, includeArchived: true, cancellationToken);
+    }
+
+    public async Task<Listing?> UpdateStatusAsync(
+        int id,
+        string status,
+        CancellationToken cancellationToken = default)
+    {
+        var listing = await context.Listings
+            .FirstOrDefaultAsync(l => l.Id == id && l.Status != "archived", cancellationToken);
+
+        if (listing is null)
+        {
+            return null;
+        }
+
+        listing.Status = status;
+        listing.UpdatedAt = DateTime.UtcNow;
+        await context.SaveChangesAsync(cancellationToken);
+
+        return await GetByIdAsync(listing.Id, includeArchived: true, cancellationToken);
+    }
+
+    public async Task<bool> SoftDeleteAsync(int id, CancellationToken cancellationToken = default)
+    {
+        var listing = await context.Listings
+            .FirstOrDefaultAsync(l => l.Id == id && l.Status != "archived", cancellationToken);
+
+        if (listing is null)
+        {
+            return false;
+        }
+
+        listing.Status = "archived";
+        listing.UpdatedAt = DateTime.UtcNow;
+        await context.SaveChangesAsync(cancellationToken);
+        return true;
     }
 
     public async Task<IReadOnlyList<string>?> DeleteAsync(int id, CancellationToken cancellationToken = default)
@@ -471,7 +517,7 @@ public class ProductRepository(ApplicationDbContext context) : IProductRepositor
     {
         var listingExists = await context.Listings
             .AsNoTracking()
-            .AnyAsync(l => l.Id == listingId, cancellationToken);
+            .AnyAsync(l => l.Id == listingId && l.Status != "archived", cancellationToken);
 
         if (!listingExists)
         {

@@ -26,7 +26,19 @@ public interface IProductService
         ProductDto input,
         CancellationToken cancellationToken = default);
 
-    Task<bool> DeleteProductAsync(int id, CancellationToken cancellationToken = default);
+    Task<ProductDto?> MarkAsSoldAsync(int id, CancellationToken cancellationToken = default);
+
+    Task<ProductDto?> UpdateStatusAsync(
+        int id,
+        string status,
+        CancellationToken cancellationToken = default);
+
+    Task<bool> SoftDeleteProductAsync(int id, CancellationToken cancellationToken = default);
+
+    Task<bool> DeleteProductAsync(
+        int id,
+        bool permanent = false,
+        CancellationToken cancellationToken = default);
 
     Task<BidDto?> AddBidAsync(
         int listingId,

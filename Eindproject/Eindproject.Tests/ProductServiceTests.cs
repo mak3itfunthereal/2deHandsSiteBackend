@@ -113,7 +113,7 @@ public class ProductServiceTests : IDisposable
     }
 
     [Fact]
-    public async Task UpdateAndDeleteProductAsync_UpdatesStatusAndCleansUpStoredFilesAndBids()
+    public async Task MarkAsSoldAndSoftDelete_UpdatesStatusToSoldAndArchivesInDatabase()
     {
         var created = await _service.CreateProductAsync(new ProductDto
         {
@@ -131,18 +131,42 @@ public class ProductServiceTests : IDisposable
         Assert.NotNull(bid);
         Assert.Equal(42m, bid.Amount);
 
-        var updated = await _service.UpdateProductAsync(created.Id, new ProductDto
-        {
-            Title = "Camera Tripod Pro",
-            AdStatus = "sold"
-        });
-        Assert.NotNull(updated);
-        Assert.Equal("sold", updated.AdStatus);
-        Assert.Single(updated.Bids);
+        var sold = await _service.MarkAsSoldAsync(created.Id);
+        Assert.NotNull(sold);
+        Assert.Equal("sold", sold.AdStatus);
 
-        var deleted = await _service.DeleteProductAsync(created.Id);
-        Assert.True(deleted);
+        // Soft delete sets status to archived in DB and hides from queries while preserving row
+        var softDeleted = await _service.DeleteProductAsync(created.Id, permanent: false);
+        Assert.True(softDeleted);
         Assert.Null(await _service.GetProductByIdAsync(created.Id));
+
+        var dbRecord = await _dbContext.Listings.FindAsync(created.Id);
+        Assert.NotNull(dbRecord);
+        Assert.Equal("archived", dbRecord.Status);
+
+        // Permanent delete removes DB record and uploaded image files
+        var hardDeleted = await _service.DeleteProductAsync(created.Id, permanent: true);
+        Assert.True(hardDeleted);
+        Assert.Null(await _dbContext.Listings.FindAsync(created.Id));
         Assert.Null(_imageStorage.GetImageFilePath(mainFileName));
+    }
+
+    [Fact]
+    public async Task UpdateStatusAsync_ValidatesAndUpdatesStatus()
+    {
+        var created = await _service.CreateProductAsync(new ProductDto
+        {
+            Title = "Wooden Table",
+            PriceAmount = 120m,
+            Category = "Category 3",
+            State = "Good"
+        });
+
+        var reserved = await _service.UpdateStatusAsync(created.Id, "reserved");
+        Assert.NotNull(reserved);
+        Assert.Equal("reserved", reserved.AdStatus);
+
+        await Assert.ThrowsAsync<ArgumentException>(() =>
+            _service.UpdateStatusAsync(created.Id, "invalid_status"));
     }
 }
