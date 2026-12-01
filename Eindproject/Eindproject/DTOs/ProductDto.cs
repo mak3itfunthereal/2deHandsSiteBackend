@@ -39,6 +39,7 @@ public class BidDto
     public decimal Amount { get; set; }
     public string Time { get; set; } = string.Empty;
     public string Status { get; set; } = "active";
+    public bool OutbidNotificationSent { get; set; }
 }
 
 public class CreateBidRequestDto

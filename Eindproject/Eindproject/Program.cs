@@ -57,7 +57,10 @@ builder.Services.AddSingleton<IListingBoostStore, ListingBoostStore>();
 builder.Services.AddScoped<IAccountRepository, AccountRepository>();
 builder.Services.AddScoped<IAccountService, AccountService>();
 builder.Services.AddScoped<IProductRepository, ProductRepository>();
+builder.Services.AddScoped<IOutbidNotificationService, OutbidNotificationService>();
 builder.Services.AddScoped<IProductService, ProductService>();
+builder.Services.AddScoped<IChatRepository, ChatRepository>();
+builder.Services.AddScoped<IChatService, ChatService>();
 builder.Services.Configure<EmailOptions>(
     builder.Configuration.GetSection("Email"));
 

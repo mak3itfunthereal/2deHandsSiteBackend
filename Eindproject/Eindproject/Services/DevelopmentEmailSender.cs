@@ -14,4 +14,24 @@ public class DevelopmentEmailSender(ILogger<DevelopmentEmailSender> logger)
 
         return Task.CompletedTask;
     }
+
+    public Task SendOutbidNotificationAsync(
+        string email,
+        string bidderName,
+        string listingTitle,
+        decimal previousAmount,
+        decimal newAmount,
+        string adLink)
+    {
+        logger.LogInformation(
+            "Development outbid alert for {Email} ({BidderName}) on '{ListingTitle}': previous €{PreviousAmount}, new €{NewAmount}. Link: {AdLink}",
+            email,
+            bidderName,
+            listingTitle,
+            previousAmount,
+            newAmount,
+            adLink);
+
+        return Task.CompletedTask;
+    }
 }

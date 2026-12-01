@@ -7,7 +7,8 @@ namespace Eindproject.Services;
 public class ProductService(
     IProductRepository productRepository,
     IImageStorageService imageStorageService,
-    IListingBoostStore listingBoostStore)
+    IListingBoostStore listingBoostStore,
+    IOutbidNotificationService outbidNotificationService)
     : IProductService
 {
     private static readonly Dictionary<string, (double Lat, double Lon)> CityCoordinates = new(StringComparer.OrdinalIgnoreCase)
@@ -307,6 +308,25 @@ public class ProductService(
             throw new ArgumentException("Bid amount must be greater than zero.", nameof(amount));
         }
 
+        await productRepository.EnsureSeedDataAsync(cancellationToken);
+
+        var listing = await productRepository.GetByIdAsync(listingId, cancellationToken: cancellationToken);
+        if (listing is null)
+        {
+            return null;
+        }
+
+        if (string.Equals(listing.Status, "sold", StringComparison.OrdinalIgnoreCase) || !listing.AllowBidding)
+        {
+            throw new InvalidOperationException("Bidding is closed for this listing.");
+        }
+
+        var previousTopBid = listing.Bids
+            .Where(b => string.Equals(b.Status, "active", StringComparison.OrdinalIgnoreCase))
+            .OrderByDescending(b => b.Amount)
+            .ThenBy(b => b.CreatedAt)
+            .FirstOrDefault();
+
         var resolvedBidderId = await productRepository.ResolveSellerIdAsync(bidderId, cancellationToken);
         var created = await productRepository.AddBidAsync(listingId, resolvedBidderId, amount, cancellationToken);
 
@@ -315,13 +335,21 @@ public class ProductService(
             return null;
         }
 
+        var outbidNotified = await outbidNotificationService.NotifyIfOutbidAsync(
+            listing,
+            previousTopBid,
+            amount,
+            resolvedBidderId,
+            cancellationToken);
+
         return new BidDto
         {
             Id = created.Id.ToString(),
             BidderName = created.Bidder?.Username ?? "You",
             Amount = created.Amount,
             Time = FormatRelativeTime(created.CreatedAt),
-            Status = created.Status
+            Status = created.Status,
+            OutbidNotificationSent = outbidNotified
         };
     }
 

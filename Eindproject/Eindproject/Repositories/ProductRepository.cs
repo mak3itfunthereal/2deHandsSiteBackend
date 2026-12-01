@@ -498,6 +498,22 @@ public class ProductRepository(ApplicationDbContext context) : IProductRepositor
 
         var imageUrls = listing.Images.Select(i => i.ImageUrl).ToList();
 
+        var relatedOrders = await context.Orders
+            .Where(o => o.ListingId == id)
+            .ToListAsync(cancellationToken);
+        if (relatedOrders.Count > 0)
+        {
+            context.Orders.RemoveRange(relatedOrders);
+        }
+
+        var relatedConversations = await context.Conversations
+            .Where(c => c.ListingId == id)
+            .ToListAsync(cancellationToken);
+        if (relatedConversations.Count > 0)
+        {
+            context.Conversations.RemoveRange(relatedConversations);
+        }
+
         if (listing.Bids.Count > 0)
         {
             context.Bids.RemoveRange(listing.Bids);

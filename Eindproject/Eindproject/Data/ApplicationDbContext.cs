@@ -19,6 +19,12 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
 
     public DbSet<UserProfile> UserProfiles => Set<UserProfile>();
 
+    public DbSet<Conversation> Conversations => Set<Conversation>();
+
+    public DbSet<Message> Messages => Set<Message>();
+
+    public DbSet<Order> Orders => Set<Order>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.Entity<User>(entity =>
@@ -144,6 +150,78 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
                 .WithOne()
                 .HasForeignKey<UserProfile>(p => p.UserId)
                 .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<Conversation>(entity =>
+        {
+            entity.ToTable("conversations");
+            entity.HasKey(c => c.Id);
+            entity.Property(c => c.Id).HasColumnName("id");
+            entity.Property(c => c.ListingId).HasColumnName("listing_id");
+            entity.Property(c => c.BuyerId).HasColumnName("buyer_id");
+            entity.Property(c => c.CreatedAt).HasColumnName("created_at");
+
+            entity.HasOne(c => c.Listing)
+                .WithMany()
+                .HasForeignKey(c => c.ListingId)
+                .OnDelete(DeleteBehavior.NoAction);
+
+            entity.HasOne(c => c.Buyer)
+                .WithMany()
+                .HasForeignKey(c => c.BuyerId)
+                .OnDelete(DeleteBehavior.NoAction);
+        });
+
+        modelBuilder.Entity<Message>(entity =>
+        {
+            entity.ToTable("messages");
+            entity.HasKey(m => m.Id);
+            entity.Property(m => m.Id).HasColumnName("id");
+            entity.Property(m => m.ConversationId).HasColumnName("conversation_id");
+            entity.Property(m => m.SenderId).HasColumnName("sender_id");
+            entity.Property(m => m.Body).HasColumnName("body");
+            entity.Property(m => m.OfferAmount).HasColumnName("offer_amount").HasPrecision(18, 2);
+            entity.Property(m => m.IsRead).HasColumnName("is_read");
+            entity.Property(m => m.SentAt).HasColumnName("sent_at");
+
+            entity.HasOne(m => m.Conversation)
+                .WithMany(c => c.Messages)
+                .HasForeignKey(m => m.ConversationId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            entity.HasOne(m => m.Sender)
+                .WithMany()
+                .HasForeignKey(m => m.SenderId)
+                .OnDelete(DeleteBehavior.NoAction);
+        });
+
+        modelBuilder.Entity<Order>(entity =>
+        {
+            entity.ToTable("orders");
+            entity.HasKey(o => o.Id);
+            entity.Property(o => o.Id).HasColumnName("id");
+            entity.Property(o => o.ListingId).HasColumnName("listing_id");
+            entity.Property(o => o.BuyerId).HasColumnName("buyer_id");
+            entity.Property(o => o.AgreedPrice).HasColumnName("agreed_price").HasPrecision(18, 2);
+            entity.Property(o => o.BuyerProtectionFee).HasColumnName("buyer_protection_fee").HasPrecision(18, 2);
+            entity.Property(o => o.ShippingCost).HasColumnName("shipping_cost").HasPrecision(18, 2);
+            entity.Property(o => o.DeliveryMethod).HasColumnName("delivery_method").HasMaxLength(20);
+            entity.Property(o => o.ShippingCarrier).HasColumnName("shipping_carrier").HasMaxLength(50);
+            entity.Property(o => o.TrackingCode).HasColumnName("tracking_code").HasMaxLength(100);
+            entity.Property(o => o.ShippingAddress).HasColumnName("shipping_address").HasMaxLength(500);
+            entity.Property(o => o.Status).HasColumnName("status").HasMaxLength(20);
+            entity.Property(o => o.CreatedAt).HasColumnName("created_at");
+            entity.Property(o => o.UpdatedAt).HasColumnName("updated_at");
+
+            entity.HasOne(o => o.Listing)
+                .WithMany()
+                .HasForeignKey(o => o.ListingId)
+                .OnDelete(DeleteBehavior.NoAction);
+
+            entity.HasOne(o => o.Buyer)
+                .WithMany()
+                .HasForeignKey(o => o.BuyerId)
+                .OnDelete(DeleteBehavior.NoAction);
         });
     }
 }

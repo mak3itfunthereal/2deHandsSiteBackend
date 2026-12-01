@@ -37,8 +37,12 @@ public class ProductsControllerTests : IDisposable
 
         var storage = new ImageStorageService(_tempDir);
         var boostStore = new ListingBoostStore(Path.Combine(_tempDir, "boosts.json"), []);
+        var outbidService = new OutbidNotificationService(
+            new FakeEmailSender(),
+            FakeEmailSender.CreateTestConfiguration(),
+            Microsoft.Extensions.Logging.Abstractions.NullLogger<OutbidNotificationService>.Instance);
         var repository = new ProductRepository(_dbContext);
-        var service = new ProductService(repository, storage, boostStore);
+        var service = new ProductService(repository, storage, boostStore, outbidService);
         _controller = new ProductsController(service);
     }
 

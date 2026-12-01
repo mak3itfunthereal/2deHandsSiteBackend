@@ -37,8 +37,12 @@ public class ProductServiceTests : IDisposable
 
         _imageStorage = new ImageStorageService(_tempDir);
         var boostStore = new ListingBoostStore(Path.Combine(_tempDir, "boosts.json"), []);
+        var outbidService = new OutbidNotificationService(
+            new FakeEmailSender(),
+            FakeEmailSender.CreateTestConfiguration(),
+            Microsoft.Extensions.Logging.Abstractions.NullLogger<OutbidNotificationService>.Instance);
         var repository = new ProductRepository(_dbContext);
-        _service = new ProductService(repository, _imageStorage, boostStore);
+        _service = new ProductService(repository, _imageStorage, boostStore, outbidService);
     }
 
     public void Dispose()

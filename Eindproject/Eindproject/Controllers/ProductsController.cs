@@ -187,13 +187,20 @@ public class ProductsController(IProductService productService) : ControllerBase
             return BadRequest(new { message = "Bid amount must be greater than zero." });
         }
 
-        var bid = await productService.AddBidAsync(id, request.Amount, TryGetCurrentUserId(), cancellationToken);
-        if (bid is null)
+        try
         {
-            return NotFound(new { error = $"Product with ID {id} not found." });
-        }
+            var bid = await productService.AddBidAsync(id, request.Amount, TryGetCurrentUserId(), cancellationToken);
+            if (bid is null)
+            {
+                return NotFound(new { error = $"Product with ID {id} not found." });
+            }
 
-        return Ok(bid);
+            return Ok(bid);
+        }
+        catch (Exception ex) when (ex is ArgumentException or InvalidOperationException)
+        {
+            return BadRequest(new { message = ex.Message });
+        }
     }
 
     private int? TryGetCurrentUserId()
