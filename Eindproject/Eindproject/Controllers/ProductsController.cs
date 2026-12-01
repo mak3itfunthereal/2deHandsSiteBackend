@@ -19,6 +19,7 @@ public class ProductsController(IProductService productService) : ControllerBase
         [FromQuery] decimal? maxPrice,
         [FromQuery] string? state,
         [FromQuery] string? status,
+        [FromQuery] string? sort,
         CancellationToken cancellationToken)
     {
         var products = await productService.GetProductsAsync(
@@ -29,6 +30,7 @@ public class ProductsController(IProductService productService) : ControllerBase
             maxPrice,
             state,
             status,
+            sort,
             cancellationToken);
         return Ok(products);
     }
@@ -97,6 +99,21 @@ public class ProductsController(IProductService productService) : ControllerBase
     public async Task<ActionResult<ProductDto>> MarkAsSold(int id, CancellationToken cancellationToken)
     {
         var updated = await productService.MarkAsSoldAsync(id, cancellationToken);
+        if (updated is null)
+        {
+            return NotFound(new { error = $"Product with ID {id} not found." });
+        }
+
+        return Ok(updated);
+    }
+
+    [HttpPatch("{id:int}/boost")]
+    public async Task<ActionResult<ProductDto>> SetBoost(
+        int id,
+        [FromBody] UpdateProductBoostRequestDto? request,
+        CancellationToken cancellationToken)
+    {
+        var updated = await productService.SetBoostStatusAsync(id, request?.Boosted ?? true, cancellationToken);
         if (updated is null)
         {
             return NotFound(new { error = $"Product with ID {id} not found." });

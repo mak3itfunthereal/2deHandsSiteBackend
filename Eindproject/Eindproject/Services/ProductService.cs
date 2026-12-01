@@ -6,7 +6,8 @@ namespace Eindproject.Services;
 
 public class ProductService(
     IProductRepository productRepository,
-    IImageStorageService imageStorageService)
+    IImageStorageService imageStorageService,
+    IListingBoostStore listingBoostStore)
     : IProductService
 {
     private static readonly Dictionary<string, (double Lat, double Lon)> CityCoordinates = new(StringComparer.OrdinalIgnoreCase)
@@ -41,6 +42,7 @@ public class ProductService(
         decimal? maxPrice = null,
         string? state = null,
         string? status = null,
+        string? sort = null,
         CancellationToken cancellationToken = default)
     {
         await productRepository.EnsureSeedDataAsync(cancellationToken);
@@ -73,7 +75,7 @@ public class ProductService(
                 .ToList();
         }
 
-        return mapped;
+        return ApplyPrioritySort(mapped, sort);
     }
 
     public async Task<ProductDto?> GetProductByIdAsync(int id, CancellationToken cancellationToken = default)
@@ -136,6 +138,11 @@ public class ProductService(
         };
 
         var created = await productRepository.CreateAsync(listing, resolvedImages, cancellationToken);
+        if (input.Top || input.IsBoosted)
+        {
+            listingBoostStore.SetBoosted(created.Id, true);
+        }
+
         var profiles = await productRepository.GetSellerProfilesAsync([created.SellerId], cancellationToken);
         return MapToDto(created, profiles.GetValueOrDefault(created.SellerId), input.City, input.Lat, input.Lon);
     }
@@ -200,6 +207,11 @@ public class ProductService(
             return null;
         }
 
+        if (input.Top || input.IsBoosted)
+        {
+            listingBoostStore.SetBoosted(updated.Id, true);
+        }
+
         var profiles = await productRepository.GetSellerProfilesAsync([updated.SellerId], cancellationToken);
         return MapToDto(updated, profiles.GetValueOrDefault(updated.SellerId), input.City, input.Lat, input.Lon);
     }
@@ -237,6 +249,23 @@ public class ProductService(
         return MapToDto(updated, profiles.GetValueOrDefault(updated.SellerId));
     }
 
+    public async Task<ProductDto?> SetBoostStatusAsync(
+        int id,
+        bool boosted,
+        CancellationToken cancellationToken = default)
+    {
+        var listing = await productRepository.GetByIdAsync(id, cancellationToken: cancellationToken);
+        if (listing is null)
+        {
+            return null;
+        }
+
+        listingBoostStore.SetBoosted(id, boosted);
+
+        var profiles = await productRepository.GetSellerProfilesAsync([listing.SellerId], cancellationToken);
+        return MapToDto(listing, profiles.GetValueOrDefault(listing.SellerId));
+    }
+
     public Task<bool> SoftDeleteProductAsync(int id, CancellationToken cancellationToken = default)
     {
         return productRepository.SoftDeleteAsync(id, cancellationToken);
@@ -263,6 +292,7 @@ public class ProductService(
             imageStorageService.DeleteImageByUrl(imageUrl);
         }
 
+        listingBoostStore.SetBoosted(id, false);
         return true;
     }
 
@@ -432,7 +462,8 @@ public class ProductService(
             Images = orderedImages,
             Thumbnails = thumbnails,
             Description = listing.Description,
-            Top = listing.Id == 1 || listing.Id == 5,
+            Top = listingBoostStore.IsBoosted(listing.Id),
+            IsBoosted = listingBoostStore.IsBoosted(listing.Id),
             Lat = coords.Lat,
             Lon = coords.Lon,
             SellerName = sellerName,
@@ -551,5 +582,17 @@ public class ProductService(
         if (age.TotalDays < 2) return "Yesterday";
         if (age.TotalDays < 7) return $"{(int)age.TotalDays} days ago";
         return utcTime.ToString("dd MMM yyyy", System.Globalization.CultureInfo.InvariantCulture);
+    }
+
+    private static List<ProductDto> ApplyPrioritySort(IEnumerable<ProductDto> items, string? sort)
+    {
+        var prioritized = items.OrderByDescending(p => p.Top || p.IsBoosted);
+
+        return sort?.Trim().ToLowerInvariant() switch
+        {
+            "price_asc" => prioritized.ThenBy(p => p.PriceAmount).ThenByDescending(p => p.Id).ToList(),
+            "price_desc" => prioritized.ThenByDescending(p => p.PriceAmount).ThenByDescending(p => p.Id).ToList(),
+            _ => prioritized.ThenByDescending(p => p.Id).ToList()
+        };
     }
 }

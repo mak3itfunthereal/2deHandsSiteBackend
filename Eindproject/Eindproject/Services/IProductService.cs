@@ -12,6 +12,7 @@ public interface IProductService
         decimal? maxPrice = null,
         string? state = null,
         string? status = null,
+        string? sort = null,
         CancellationToken cancellationToken = default);
 
     Task<ProductDto?> GetProductByIdAsync(int id, CancellationToken cancellationToken = default);
@@ -31,6 +32,11 @@ public interface IProductService
     Task<ProductDto?> UpdateStatusAsync(
         int id,
         string status,
+        CancellationToken cancellationToken = default);
+
+    Task<ProductDto?> SetBoostStatusAsync(
+        int id,
+        bool boosted,
         CancellationToken cancellationToken = default);
 
     Task<bool> SoftDeleteProductAsync(int id, CancellationToken cancellationToken = default);

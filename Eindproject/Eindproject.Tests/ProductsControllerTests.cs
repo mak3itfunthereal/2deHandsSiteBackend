@@ -36,8 +36,9 @@ public class ProductsControllerTests : IDisposable
         _dbContext.SaveChanges();
 
         var storage = new ImageStorageService(_tempDir);
+        var boostStore = new ListingBoostStore(Path.Combine(_tempDir, "boosts.json"), []);
         var repository = new ProductRepository(_dbContext);
-        var service = new ProductService(repository, storage);
+        var service = new ProductService(repository, storage, boostStore);
         _controller = new ProductsController(service);
     }
 
@@ -141,5 +142,27 @@ public class ProductsControllerTests : IDisposable
             CancellationToken.None);
 
         Assert.IsType<BadRequestObjectResult>(badResult.Result);
+    }
+
+    [Fact]
+    public async Task SetBoost_BoostsListingAndPlacesItFirstInQueryResults()
+    {
+        var first = Assert.IsType<ProductDto>(Assert.IsType<CreatedAtActionResult>(
+            (await _controller.Create(new ProductDto { Title = "Chair A", PriceAmount = 25m, Category = "Category 3" }, CancellationToken.None)).Result).Value);
+        var second = Assert.IsType<ProductDto>(Assert.IsType<CreatedAtActionResult>(
+            (await _controller.Create(new ProductDto { Title = "Chair B", PriceAmount = 50m, Category = "Category 3" }, CancellationToken.None)).Result).Value);
+
+        // Boost first item (older ID)
+        var boostResult = await _controller.SetBoost(first.Id, new UpdateProductBoostRequestDto { Boosted = true }, CancellationToken.None);
+        var boostedDto = Assert.IsType<ProductDto>(Assert.IsType<OkObjectResult>(boostResult.Result).Value);
+        Assert.True(boostedDto.Top);
+        Assert.True(boostedDto.IsBoosted);
+
+        // Query all Chair items -> boosted Chair A must rank first ahead of newer Chair B
+        var getResult = await _controller.Get("Chair", null, null, null, null, null, null, null, CancellationToken.None);
+        var items = Assert.IsAssignableFrom<IEnumerable<ProductDto>>(Assert.IsType<OkObjectResult>(getResult.Result).Value).ToList();
+        Assert.Equal(2, items.Count);
+        Assert.Equal(first.Id, items[0].Id);
+        Assert.Equal(second.Id, items[1].Id);
     }
 }

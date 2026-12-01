@@ -17,6 +17,7 @@ public class ProductDto
     public List<string> Thumbnails { get; set; } = new();
     public string Description { get; set; } = string.Empty;
     public bool Top { get; set; }
+    public bool IsBoosted { get; set; }
     public double Lat { get; set; }
     public double Lon { get; set; }
     public string SellerName { get; set; } = string.Empty;
@@ -49,6 +50,11 @@ public class CreateBidRequestDto
 public class UpdateProductStatusRequestDto
 {
     public string Status { get; set; } = string.Empty;
+}
+
+public class UpdateProductBoostRequestDto
+{
+    public bool Boosted { get; set; } = true;
 }
 
 public class CategoryDto

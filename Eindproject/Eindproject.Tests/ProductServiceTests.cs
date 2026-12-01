@@ -36,8 +36,9 @@ public class ProductServiceTests : IDisposable
         _dbContext.SaveChanges();
 
         _imageStorage = new ImageStorageService(_tempDir);
+        var boostStore = new ListingBoostStore(Path.Combine(_tempDir, "boosts.json"), []);
         var repository = new ProductRepository(_dbContext);
-        _service = new ProductService(repository, _imageStorage);
+        _service = new ProductService(repository, _imageStorage, boostStore);
     }
 
     public void Dispose()
@@ -168,5 +169,47 @@ public class ProductServiceTests : IDisposable
 
         await Assert.ThrowsAsync<ArgumentException>(() =>
             _service.UpdateStatusAsync(created.Id, "invalid_status"));
+    }
+
+    [Fact]
+    public async Task GetProductsAsync_RanksBoostedAdsFirstAtTopOfQueryResults()
+    {
+        var normalOld = await _service.CreateProductAsync(new ProductDto
+        {
+            Title = "Standard Desk",
+            PriceAmount = 80m,
+            Category = "Category 3",
+            State = "Good"
+        });
+        var boostedItem = await _service.CreateProductAsync(new ProductDto
+        {
+            Title = "Boosted Vintage Desk",
+            PriceAmount = 200m,
+            Category = "Category 3",
+            State = "Like new",
+            Top = true
+        });
+        var normalNewest = await _service.CreateProductAsync(new ProductDto
+        {
+            Title = "Newest Unboosted Desk",
+            PriceAmount = 40m,
+            Category = "Category 3",
+            State = "Used"
+        });
+
+        // Default relevance sort ranks boosted item first, ahead of newer unboosted items
+        var results = await _service.GetProductsAsync(query: "Desk");
+        Assert.Equal(3, results.Count);
+        Assert.Equal(boostedItem.Id, results[0].Id);
+        Assert.True(results[0].Top);
+        Assert.True(results[0].IsBoosted);
+        Assert.Equal(normalNewest.Id, results[1].Id);
+        Assert.Equal(normalOld.Id, results[2].Id);
+
+        // Even with price_asc sort, boosted ads stay at the top of results
+        var sortedByPrice = await _service.GetProductsAsync(query: "Desk", sort: "price_asc");
+        Assert.Equal(boostedItem.Id, sortedByPrice[0].Id);
+        Assert.Equal(normalNewest.Id, sortedByPrice[1].Id);
+        Assert.Equal(normalOld.Id, sortedByPrice[2].Id);
     }
 }
