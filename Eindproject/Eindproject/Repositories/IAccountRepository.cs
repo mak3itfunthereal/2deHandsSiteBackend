@@ -17,6 +17,12 @@ public interface IAccountRepository
 
     Task AddPasswordResetTokenAsync(PasswordResetToken token);
 
+    Task<IdentityDocument?> GetIdentityDocumentAsync(int userId);
+
+    Task SaveIdentityDocumentAsync(IdentityDocument document);
+
+    Task<List<PendingIdentityDocumentDto>> GetPendingIdentityDocumentsAsync();
+
     Task CompletePasswordResetAsync(
         User user,
         PasswordResetToken token,
