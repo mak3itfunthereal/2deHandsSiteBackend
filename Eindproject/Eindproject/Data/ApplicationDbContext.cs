@@ -13,6 +13,8 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
+        modelBuilder.ApplyConfiguration(new Configurations.ReviewConfiguration());
+
         modelBuilder.Entity<User>(entity =>
         {
             entity.ToTable("users");
