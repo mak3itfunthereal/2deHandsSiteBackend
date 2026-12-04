@@ -1,4 +1,5 @@
 using Eindproject.Data;
+using Eindproject.DTOs;
 using Eindproject.Models;
 using Microsoft.EntityFrameworkCore;
 
@@ -51,6 +52,42 @@ public class AccountRepository(ApplicationDbContext context)
     {
         context.PasswordResetTokens.Add(token);
         await context.SaveChangesAsync();
+    }
+
+    public Task<IdentityDocument?> GetIdentityDocumentAsync(int userId)
+    {
+        return context.IdentityDocuments
+            .SingleOrDefaultAsync(document => document.UserId == userId);
+    }
+
+    public async Task SaveIdentityDocumentAsync(IdentityDocument document)
+    {
+        if (context.Entry(document).State == EntityState.Detached)
+        {
+            context.IdentityDocuments.Add(document);
+        }
+
+        await context.SaveChangesAsync();
+    }
+
+    public Task<List<PendingIdentityDocumentDto>> GetPendingIdentityDocumentsAsync()
+    {
+        return context.IdentityDocuments
+            .AsNoTracking()
+            .Where(document => document.Status == IdentityDocumentStatus.Pending)
+            .Join(
+                context.Users,
+                document => document.UserId,
+                user => user.Id,
+                (document, user) => new PendingIdentityDocumentDto
+                {
+                    UserId = user.Id,
+                    Username = user.Username,
+                    Email = user.Email,
+                    UploadedAt = document.UploadedAt
+                })
+            .OrderBy(pending => pending.UploadedAt)
+            .ToListAsync();
     }
 
     public async Task CompletePasswordResetAsync(

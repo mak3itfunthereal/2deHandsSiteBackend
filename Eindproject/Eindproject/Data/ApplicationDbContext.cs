@@ -9,8 +9,12 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
 
     public DbSet<PasswordResetToken> PasswordResetTokens => Set<PasswordResetToken>();
 
+    public DbSet<IdentityDocument> IdentityDocuments => Set<IdentityDocument>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
+        modelBuilder.ApplyConfiguration(new Configurations.ReviewConfiguration());
+
         modelBuilder.Entity<User>(entity =>
         {
             entity.ToTable("users");
@@ -34,6 +38,26 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
             entity.Property(token => token.ExpiresAt).HasColumnName("expires_at");
             entity.Property(token => token.UsedAt).HasColumnName("used_at");
             entity.HasIndex(token => token.TokenHash).IsUnique();
+        });
+
+        modelBuilder.Entity<IdentityDocument>(entity =>
+        {
+            entity.ToTable("identity_documents");
+            entity.HasKey(document => document.UserId);
+            entity.Property(document => document.UserId).HasColumnName("user_id");
+            entity.Property(document => document.DocumentData).HasColumnName("document_data");
+            entity.Property(document => document.ContentType)
+                .HasColumnName("content_type")
+                .HasMaxLength(32);
+            entity.Property(document => document.Status)
+                .HasColumnName("status")
+                .HasMaxLength(20);
+            entity.Property(document => document.UploadedAt).HasColumnName("uploaded_at");
+            entity.Property(document => document.ReviewedAt).HasColumnName("reviewed_at");
+            entity.HasOne<User>()
+                .WithOne()
+                .HasForeignKey<IdentityDocument>(document => document.UserId)
+                .OnDelete(DeleteBehavior.Cascade);
         });
     }
 }

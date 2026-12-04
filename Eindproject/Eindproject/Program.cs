@@ -38,8 +38,9 @@ builder.Services.AddCors(options =>
     {
         policy.WithOrigins(
                 "https://eindproject-meld.vercel.app",
-                "http://localhost:5218",
-                "https://localhost:7278")
+            "http://localhost:5173",
+            "http://localhost:5218",
+            "https://localhost:7278")
             .AllowAnyHeader()
             .AllowAnyMethod();
     });
@@ -48,6 +49,8 @@ builder.Services.AddCors(options =>
 builder.Services.AddOpenApi();
 builder.Services.AddScoped<IAccountRepository, AccountRepository>();
 builder.Services.AddScoped<IAccountService, AccountService>();
+builder.Services.AddScoped<IReviewRepository, ReviewRepository>();
+builder.Services.AddScoped<IReviewService, ReviewService>();
 builder.Services.Configure<EmailOptions>(
     builder.Configuration.GetSection("Email"));
 
