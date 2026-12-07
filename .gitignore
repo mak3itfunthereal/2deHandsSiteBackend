@@ -38,3 +38,4 @@ secrets.json
 appsettings.*.local.json
 *.mdf
 *.ldf
+/session-state

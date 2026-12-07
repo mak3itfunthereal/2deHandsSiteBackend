@@ -22,6 +22,11 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
             entity.Property(user => user.IsVerified).HasColumnName("is_verified");
             entity.Property(user => user.CreatedAt).HasColumnName("created_at");
             entity.Property(user => user.Role).HasColumnName("role");
+            entity.Property(user => user.FirstName).HasColumnName("first_name");
+            entity.Property(user => user.LastName).HasColumnName("last_name");
+            entity.Property(user => user.Phone).HasColumnName("phone");
+            entity.Property(user => user.City).HasColumnName("city");
+            entity.Property(user => user.Bio).HasColumnName("bio");
         });
 
         modelBuilder.Entity<PasswordResetToken>(entity =>
