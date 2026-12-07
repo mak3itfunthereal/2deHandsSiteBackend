@@ -16,15 +16,9 @@ public class SellersController(IAccountRepository accountRepository) : Controlle
         var user = await accountRepository.GetByIdAsync(sellerId);
         if (user is null) return NotFound();
 
-        var firstName = user.FirstName;
-        var lastName = user.LastName;
-
-        if (string.IsNullOrWhiteSpace(firstName) && string.IsNullOrWhiteSpace(lastName))
-        {
-            var parts = user.Username.Split(' ', 2, StringSplitOptions.RemoveEmptyEntries);
-            firstName = parts.Length > 0 ? parts[0] : user.Username;
-            lastName = parts.Length > 1 ? parts[1] : string.Empty;
-        }
+        var parts = user.Username.Split(' ', 2, StringSplitOptions.RemoveEmptyEntries);
+        var firstName = parts.Length > 0 ? parts[0] : user.Username;
+        var lastName = parts.Length > 1 ? parts[1] : string.Empty;
 
         var name = string.Join(" ", new[] { firstName, lastName }
             .Where(value => !string.IsNullOrWhiteSpace(value)))
@@ -35,10 +29,10 @@ public class SellersController(IAccountRepository accountRepository) : Controlle
             Name = name,
             IsVerified = user.IsVerified,
             JoinedAt = DateTime.SpecifyKind(user.CreatedAt, DateTimeKind.Utc),
-            City = user.City,
-            Bio = user.Bio,
-            Rating = null,
-            ReviewCount = 0
+            City = user.Profile?.City ?? string.Empty,
+            Bio = user.Profile?.Bio ?? string.Empty,
+            Rating = user.Profile is { RatingCount: > 0 } ? user.Profile.RatingAverage : null,
+            ReviewCount = user.Profile?.RatingCount ?? 0
         });
     }
 }

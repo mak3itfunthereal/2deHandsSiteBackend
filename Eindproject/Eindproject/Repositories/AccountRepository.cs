@@ -21,6 +21,7 @@ public class AccountRepository(ApplicationDbContext context)
     {
         return await context.Users
             .AsNoTracking()
+            .Include(user => user.Profile)
             .SingleOrDefaultAsync(user => user.Id == id);
     }
 
@@ -43,6 +44,29 @@ public class AccountRepository(ApplicationDbContext context)
     public async Task UpdateAsync(User user)
     {
         context.Users.Update(user);
+        await context.SaveChangesAsync();
+    }
+
+    public async Task UpsertProfileAsync(int userId, string? city, string? bio)
+    {
+        var profile = await context.UserProfiles
+            .SingleOrDefaultAsync(p => p.UserId == userId);
+
+        if (profile is null)
+        {
+            context.UserProfiles.Add(new UserProfile
+            {
+                UserId = userId,
+                City = city,
+                Bio = bio
+            });
+        }
+        else
+        {
+            profile.City = city;
+            profile.Bio = bio;
+        }
+
         await context.SaveChangesAsync();
     }
 
