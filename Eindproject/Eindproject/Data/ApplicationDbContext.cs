@@ -7,7 +7,11 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
 {
     public DbSet<User> Users => Set<User>();
 
+    public DbSet<UserProfile> UserProfiles => Set<UserProfile>();
+
     public DbSet<PasswordResetToken> PasswordResetTokens => Set<PasswordResetToken>();
+
+    public DbSet<Category> Categories => Set<Category>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -22,11 +26,26 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
             entity.Property(user => user.IsVerified).HasColumnName("is_verified");
             entity.Property(user => user.CreatedAt).HasColumnName("created_at");
             entity.Property(user => user.Role).HasColumnName("role");
-            entity.Property(user => user.FirstName).HasColumnName("first_name");
-            entity.Property(user => user.LastName).HasColumnName("last_name");
-            entity.Property(user => user.Phone).HasColumnName("phone");
-            entity.Property(user => user.City).HasColumnName("city");
-            entity.Property(user => user.Bio).HasColumnName("bio");
+
+            entity.HasOne(user => user.Profile)
+                .WithOne(profile => profile.User)
+                .HasForeignKey<UserProfile>(profile => profile.UserId);
+        });
+
+        modelBuilder.Entity<UserProfile>(entity =>
+        {
+            entity.ToTable("user_profiles");
+            entity.HasKey(profile => profile.UserId);
+            entity.Property(profile => profile.UserId).HasColumnName("user_id");
+            entity.Property(profile => profile.Bio).HasColumnName("bio");
+            entity.Property(profile => profile.AvatarUrl).HasColumnName("avatar_url");
+            entity.Property(profile => profile.City).HasColumnName("city");
+            entity.Property(profile => profile.PostalCode).HasColumnName("postal_code");
+            entity.Property(profile => profile.CountryCode).HasColumnName("country_code");
+            entity.Property(profile => profile.RatingAverage)
+                .HasColumnName("rating_average")
+                .HasPrecision(3, 2);
+            entity.Property(profile => profile.RatingCount).HasColumnName("rating_count");
         });
 
         modelBuilder.Entity<PasswordResetToken>(entity =>
@@ -39,6 +58,16 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
             entity.Property(token => token.ExpiresAt).HasColumnName("expires_at");
             entity.Property(token => token.UsedAt).HasColumnName("used_at");
             entity.HasIndex(token => token.TokenHash).IsUnique();
+        });
+
+        modelBuilder.Entity<Category>(entity =>
+        {
+            entity.ToTable("categories");
+            entity.HasKey(category => category.Id);
+            entity.Property(category => category.Id).HasColumnName("id");
+            entity.Property(category => category.ParentId).HasColumnName("parent_id");
+            entity.Property(category => category.Name).HasColumnName("name");
+            entity.Property(category => category.Slug).HasColumnName("slug");
         });
     }
 }

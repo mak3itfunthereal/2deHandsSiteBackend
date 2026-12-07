@@ -69,17 +69,20 @@ public class UserController(IAccountRepository accountRepository) : ControllerBa
             && await accountRepository.EmailExistsAsync(email))
             return Conflict(new { message = "An account with that email already exists." });
 
-        user.FirstName = firstName;
-        user.LastName = lastName;
         user.Email = email;
-        user.Phone = phone;
-        user.City = city;
-        user.Bio = bio;
         user.Username = string.Join(' ', new[] { firstName, lastName }.Where(value => !string.IsNullOrWhiteSpace(value))).Trim();
 
         await accountRepository.UpdateAsync(user);
+        await accountRepository.UpsertProfileAsync(user.Id, city, bio);
 
-        return Ok(ToProfile(user));
+        user.Profile = new Models.UserProfile
+        {
+            UserId = user.Id,
+            City = city,
+            Bio = bio
+        };
+
+        return Ok(ToProfile(user, firstName, lastName));
     }
 
     private int? GetUserId()
@@ -89,11 +92,8 @@ public class UserController(IAccountRepository accountRepository) : ControllerBa
         return int.TryParse(value, out var id) ? id : null;
     }
 
-    private static UserProfileDto ToProfile(Models.User user)
+    private static UserProfileDto ToProfile(Models.User user, string? firstName = null, string? lastName = null)
     {
-        var firstName = user.FirstName;
-        var lastName = user.LastName;
-
         if (string.IsNullOrWhiteSpace(firstName) && string.IsNullOrWhiteSpace(lastName))
         {
             var parts = user.Username.Split(' ', 2, StringSplitOptions.RemoveEmptyEntries);
@@ -103,12 +103,12 @@ public class UserController(IAccountRepository accountRepository) : ControllerBa
 
         return new UserProfileDto
         {
-            FirstName = firstName,
-            LastName = lastName,
+            FirstName = firstName ?? string.Empty,
+            LastName = lastName ?? string.Empty,
             Email = user.Email,
-            Phone = user.Phone,
-            City = user.City,
-            Bio = user.Bio
+            Phone = string.Empty,
+            City = user.Profile?.City ?? string.Empty,
+            Bio = user.Profile?.Bio ?? string.Empty
         };
     }
 }
