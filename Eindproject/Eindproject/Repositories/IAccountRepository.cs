@@ -13,6 +13,8 @@ public interface IAccountRepository
 
     Task<User> CreateAsync(User user);
 
+    Task UpdateAsync(User user);
+
     Task<PasswordResetToken?> GetPasswordResetTokenAsync(string tokenHash);
 
     Task AddPasswordResetTokenAsync(PasswordResetToken token);

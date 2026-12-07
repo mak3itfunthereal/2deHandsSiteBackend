@@ -77,6 +77,8 @@ public class AccountService(
             return null;
         }
 
+        var usernameParts = username.Split(' ', 2, StringSplitOptions.RemoveEmptyEntries);
+
         var user = await accountRepository.CreateAsync(new User
         {
             Username = username,
@@ -84,7 +86,12 @@ public class AccountService(
             PasswordHash = HashPassword(request.Password),
             IsVerified = true,
             CreatedAt = DateTime.UtcNow,
-            Role = "user"
+            Role = "user",
+            FirstName = usernameParts.Length > 0 ? usernameParts[0] : username,
+            LastName = usernameParts.Length > 1 ? usernameParts[1] : string.Empty,
+            Phone = string.Empty,
+            City = string.Empty,
+            Bio = string.Empty
         });
 
         return new AccountDto

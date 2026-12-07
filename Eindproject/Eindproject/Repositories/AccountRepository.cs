@@ -40,6 +40,12 @@ public class AccountRepository(ApplicationDbContext context)
         return user;
     }
 
+    public async Task UpdateAsync(User user)
+    {
+        context.Users.Update(user);
+        await context.SaveChangesAsync();
+    }
+
     public Task<PasswordResetToken?> GetPasswordResetTokenAsync(string tokenHash)
     {
         return context.PasswordResetTokens
