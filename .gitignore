@@ -41,3 +41,4 @@ appsettings.*.local.json
 
 # Uploaded media files
 **/App_Data/
+/session-state

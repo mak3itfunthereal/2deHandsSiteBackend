@@ -7,6 +7,8 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
 {
     public DbSet<User> Users => Set<User>();
 
+    public DbSet<UserProfile> UserProfiles => Set<UserProfile>();
+
     public DbSet<PasswordResetToken> PasswordResetTokens => Set<PasswordResetToken>();
 
     public DbSet<Category> Categories => Set<Category>();
@@ -16,8 +18,6 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
     public DbSet<ListingImage> ListingImages => Set<ListingImage>();
 
     public DbSet<Bid> Bids => Set<Bid>();
-
-    public DbSet<UserProfile> UserProfiles => Set<UserProfile>();
 
     public DbSet<Conversation> Conversations => Set<Conversation>();
 
@@ -38,6 +38,26 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
             entity.Property(user => user.IsVerified).HasColumnName("is_verified");
             entity.Property(user => user.CreatedAt).HasColumnName("created_at");
             entity.Property(user => user.Role).HasColumnName("role");
+
+            entity.HasOne(user => user.Profile)
+                .WithOne(profile => profile.User)
+                .HasForeignKey<UserProfile>(profile => profile.UserId);
+        });
+
+        modelBuilder.Entity<UserProfile>(entity =>
+        {
+            entity.ToTable("user_profiles");
+            entity.HasKey(profile => profile.UserId);
+            entity.Property(profile => profile.UserId).HasColumnName("user_id");
+            entity.Property(profile => profile.Bio).HasColumnName("bio");
+            entity.Property(profile => profile.AvatarUrl).HasColumnName("avatar_url");
+            entity.Property(profile => profile.City).HasColumnName("city");
+            entity.Property(profile => profile.PostalCode).HasColumnName("postal_code");
+            entity.Property(profile => profile.CountryCode).HasColumnName("country_code");
+            entity.Property(profile => profile.RatingAverage)
+                .HasColumnName("rating_average")
+                .HasPrecision(3, 2);
+            entity.Property(profile => profile.RatingCount).HasColumnName("rating_count");
         });
 
         modelBuilder.Entity<PasswordResetToken>(entity =>
@@ -131,25 +151,6 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
                 .WithMany()
                 .HasForeignKey(b => b.BidderId)
                 .OnDelete(DeleteBehavior.NoAction);
-        });
-
-        modelBuilder.Entity<UserProfile>(entity =>
-        {
-            entity.ToTable("user_profiles");
-            entity.HasKey(p => p.UserId);
-            entity.Property(p => p.UserId).HasColumnName("user_id").ValueGeneratedNever();
-            entity.Property(p => p.Bio).HasColumnName("bio").HasMaxLength(500);
-            entity.Property(p => p.AvatarUrl).HasColumnName("avatar_url").HasMaxLength(500);
-            entity.Property(p => p.City).HasColumnName("city").HasMaxLength(100);
-            entity.Property(p => p.PostalCode).HasColumnName("postal_code").HasMaxLength(20);
-            entity.Property(p => p.CountryCode).HasColumnName("country_code").HasMaxLength(2);
-            entity.Property(p => p.RatingAverage).HasColumnName("rating_average").HasPrecision(3, 2);
-            entity.Property(p => p.RatingCount).HasColumnName("rating_count");
-
-            entity.HasOne(p => p.User)
-                .WithOne()
-                .HasForeignKey<UserProfile>(p => p.UserId)
-                .OnDelete(DeleteBehavior.Cascade);
         });
 
         modelBuilder.Entity<Conversation>(entity =>

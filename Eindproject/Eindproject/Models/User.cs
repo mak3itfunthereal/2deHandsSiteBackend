@@ -15,4 +15,6 @@ public class User
     public DateTime CreatedAt { get; set; }
 
     public string Role { get; set; } = string.Empty;
+
+    public UserProfile? Profile { get; set; }
 }
