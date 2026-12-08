@@ -25,6 +25,7 @@ public class ProductDto
     public bool SellerVerified { get; set; }
     public string CreatedAt { get; set; } = string.Empty;
     public string AdStatus { get; set; } = "active";
+    public DateTime? AuctionEndAt { get; set; }
     public bool AllowsShipping { get; set; } = true;
     public bool AllowsPickup { get; set; } = true;
     public bool AllowsOffers { get; set; } = true;
@@ -40,12 +41,21 @@ public class BidDto
     public string Time { get; set; } = string.Empty;
     public string Status { get; set; } = "active";
     public bool OutbidNotificationSent { get; set; }
+    public bool AutoBidTriggered { get; set; }
+    public decimal? LeadingBidAmount { get; set; }
 }
 
 public class CreateBidRequestDto
 {
     public decimal Amount { get; set; }
     public string? BidderName { get; set; }
+    public decimal? MaxAmount { get; set; }
+}
+
+public class UpdateAuctionRequestDto
+{
+    public DateTime? AuctionEndAt { get; set; }
+    public int? DurationHours { get; set; }
 }
 
 public class UpdateProductStatusRequestDto

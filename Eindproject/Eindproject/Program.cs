@@ -54,6 +54,7 @@ builder.Services.AddCors(options =>
 builder.Services.AddOpenApi();
 builder.Services.AddSingleton<IImageStorageService, ImageStorageService>();
 builder.Services.AddSingleton<IListingBoostStore, ListingBoostStore>();
+builder.Services.AddSingleton<IAuctionStore, AuctionStore>();
 builder.Services.AddScoped<IAccountRepository, AccountRepository>();
 builder.Services.AddScoped<IAccountService, AccountService>();
 builder.Services.AddScoped<IProductRepository, ProductRepository>();
@@ -61,6 +62,8 @@ builder.Services.AddScoped<IOutbidNotificationService, OutbidNotificationService
 builder.Services.AddScoped<IProductService, ProductService>();
 builder.Services.AddScoped<IChatRepository, ChatRepository>();
 builder.Services.AddScoped<IChatService, ChatService>();
+builder.Services.AddScoped<IAuctionClosingService, AuctionClosingService>();
+builder.Services.AddHostedService<AuctionExpiryWorker>();
 builder.Services.Configure<EmailOptions>(
     builder.Configuration.GetSection("Email"));
 

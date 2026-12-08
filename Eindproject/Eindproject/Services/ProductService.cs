@@ -8,7 +8,8 @@ public class ProductService(
     IProductRepository productRepository,
     IImageStorageService imageStorageService,
     IListingBoostStore listingBoostStore,
-    IOutbidNotificationService outbidNotificationService)
+    IOutbidNotificationService outbidNotificationService,
+    IAuctionStore? auctionStore = null)
     : IProductService
 {
     private static readonly Dictionary<string, (double Lat, double Lon)> CityCoordinates = new(StringComparer.OrdinalIgnoreCase)
@@ -143,6 +144,10 @@ public class ProductService(
         {
             listingBoostStore.SetBoosted(created.Id, true);
         }
+        if (input.AuctionEndAt.HasValue)
+        {
+            auctionStore?.SetAuctionEndAt(created.Id, input.AuctionEndAt.Value);
+        }
 
         var profiles = await productRepository.GetSellerProfilesAsync([created.SellerId], cancellationToken);
         return MapToDto(created, profiles.GetValueOrDefault(created.SellerId), input.City, input.Lat, input.Lon);
@@ -212,6 +217,10 @@ public class ProductService(
         {
             listingBoostStore.SetBoosted(updated.Id, true);
         }
+        if (input.AuctionEndAt.HasValue)
+        {
+            auctionStore?.SetAuctionEndAt(updated.Id, input.AuctionEndAt.Value);
+        }
 
         var profiles = await productRepository.GetSellerProfilesAsync([updated.SellerId], cancellationToken);
         return MapToDto(updated, profiles.GetValueOrDefault(updated.SellerId), input.City, input.Lat, input.Lon);
@@ -267,6 +276,27 @@ public class ProductService(
         return MapToDto(listing, profiles.GetValueOrDefault(listing.SellerId));
     }
 
+    public async Task<ProductDto?> SetAuctionEndAtAsync(
+        int id,
+        DateTime? auctionEndAt,
+        int? durationHours = null,
+        CancellationToken cancellationToken = default)
+    {
+        var listing = await productRepository.GetByIdAsync(id, cancellationToken: cancellationToken);
+        if (listing is null)
+        {
+            return null;
+        }
+
+        var resolvedEndAt = auctionEndAt
+            ?? (durationHours is > 0 ? DateTime.UtcNow.AddHours(durationHours.Value) : null);
+
+        auctionStore?.SetAuctionEndAt(id, resolvedEndAt);
+
+        var profiles = await productRepository.GetSellerProfilesAsync([listing.SellerId], cancellationToken);
+        return MapToDto(listing, profiles.GetValueOrDefault(listing.SellerId));
+    }
+
     public Task<bool> SoftDeleteProductAsync(int id, CancellationToken cancellationToken = default)
     {
         return productRepository.SoftDeleteAsync(id, cancellationToken);
@@ -294,6 +324,7 @@ public class ProductService(
         }
 
         listingBoostStore.SetBoosted(id, false);
+        auctionStore?.RemoveAuction(id);
         return true;
     }
 
@@ -301,11 +332,17 @@ public class ProductService(
         int listingId,
         decimal amount,
         int? bidderId = null,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        decimal? maxAmount = null)
     {
         if (amount <= 0)
         {
             throw new ArgumentException("Bid amount must be greater than zero.", nameof(amount));
+        }
+
+        if (maxAmount.HasValue && maxAmount.Value < amount)
+        {
+            throw new ArgumentException("Maximum auto-bid limit cannot be lower than your bid amount.", nameof(maxAmount));
         }
 
         await productRepository.EnsureSeedDataAsync(cancellationToken);
@@ -316,7 +353,9 @@ public class ProductService(
             return null;
         }
 
-        if (string.Equals(listing.Status, "sold", StringComparison.OrdinalIgnoreCase) || !listing.AllowBidding)
+        if (string.Equals(listing.Status, "sold", StringComparison.OrdinalIgnoreCase) ||
+            !listing.AllowBidding ||
+            auctionStore?.IsExpired(listingId) == true)
         {
             throw new InvalidOperationException("Bidding is closed for this listing.");
         }
@@ -328,19 +367,75 @@ public class ProductService(
             .FirstOrDefault();
 
         var resolvedBidderId = await productRepository.ResolveSellerIdAsync(bidderId, cancellationToken);
-        var created = await productRepository.AddBidAsync(listingId, resolvedBidderId, amount, cancellationToken);
+        var defenderProxy = auctionStore?.GetTopProxyExcept(listingId, resolvedBidderId);
+        var challengerMax = maxAmount.HasValue && maxAmount.Value > amount ? maxAmount.Value : amount;
 
+        if (maxAmount.HasValue && maxAmount.Value > amount)
+        {
+            auctionStore?.SetProxyMaxBid(listingId, resolvedBidderId, maxAmount.Value, DateTime.UtcNow);
+        }
+
+        var autoTriggered = false;
+        var bidAmountToPlace = amount;
+
+        // If challenger's proxy max outbids the defending proxy, advance by minimum step above defender's max
+        if (defenderProxy is not null &&
+            challengerMax > defenderProxy.MaxAmount &&
+            amount <= defenderProxy.MaxAmount)
+        {
+            bidAmountToPlace = AutoBidCalculator.CalculateAutoRaiseAmount(defenderProxy.MaxAmount, challengerMax) ?? challengerMax;
+            autoTriggered = true;
+        }
+
+        var created = await productRepository.AddBidAsync(listingId, resolvedBidderId, bidAmountToPlace, cancellationToken);
         if (created is null)
         {
             return null;
         }
 
-        var outbidNotified = await outbidNotificationService.NotifyIfOutbidAsync(
-            listing,
-            previousTopBid,
-            amount,
-            resolvedBidderId,
-            cancellationToken);
+        var leadingAmount = Math.Max(bidAmountToPlace, previousTopBid?.Amount ?? 0m);
+        var outbidNotified = false;
+
+        // If existing proxy can defend or retake the lead up to its ceiling, auto-raise by smallest step
+        if (defenderProxy is not null &&
+            defenderProxy.MaxAmount >= bidAmountToPlace &&
+            defenderProxy.MaxAmount >= challengerMax)
+        {
+            var challengerCeiling = Math.Max(bidAmountToPlace, challengerMax);
+            var defenderBidAmount = challengerCeiling < defenderProxy.MaxAmount
+                ? AutoBidCalculator.CalculateAutoRaiseAmount(challengerCeiling, defenderProxy.MaxAmount) ?? defenderProxy.MaxAmount
+                : defenderProxy.MaxAmount;
+
+            var shouldRaise = defenderBidAmount > leadingAmount || previousTopBid?.BidderId != defenderProxy.BidderId;
+            if (shouldRaise)
+            {
+                if (challengerCeiling > bidAmountToPlace)
+                {
+                    await productRepository.AddBidAsync(listingId, resolvedBidderId, challengerCeiling, cancellationToken);
+                }
+
+                await productRepository.AddBidAsync(listingId, defenderProxy.BidderId, defenderBidAmount, cancellationToken);
+                leadingAmount = defenderBidAmount;
+                autoTriggered = true;
+
+                // Notify challenger that the defending proxy kept the lead
+                outbidNotified = await outbidNotificationService.NotifyIfOutbidAsync(
+                    listing,
+                    created,
+                    defenderBidAmount,
+                    defenderProxy.BidderId,
+                    cancellationToken);
+            }
+        }
+        else
+        {
+            outbidNotified = await outbidNotificationService.NotifyIfOutbidAsync(
+                listing,
+                previousTopBid,
+                bidAmountToPlace,
+                resolvedBidderId,
+                cancellationToken);
+        }
 
         return new BidDto
         {
@@ -349,7 +444,9 @@ public class ProductService(
             Amount = created.Amount,
             Time = FormatRelativeTime(created.CreatedAt),
             Status = created.Status,
-            OutbidNotificationSent = outbidNotified
+            OutbidNotificationSent = outbidNotified,
+            AutoBidTriggered = autoTriggered,
+            LeadingBidAmount = leadingAmount
         };
     }
 
@@ -499,6 +596,7 @@ public class ProductService(
             SellerVerified = listing.Seller?.IsVerified ?? true,
             CreatedAt = FormatRelativeTime(listing.CreatedAt),
             AdStatus = listing.Status,
+            AuctionEndAt = auctionStore?.GetAuctionEndAt(listing.Id),
             AllowsShipping = true,
             AllowsPickup = true,
             AllowsOffers = listing.AllowBidding,

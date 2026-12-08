@@ -122,6 +122,25 @@ public class ProductsController(IProductService productService) : ControllerBase
         return Ok(updated);
     }
 
+    [HttpPatch("{id:int}/auction")]
+    public async Task<ActionResult<ProductDto>> SetAuction(
+        int id,
+        [FromBody] UpdateAuctionRequestDto? request,
+        CancellationToken cancellationToken)
+    {
+        var updated = await productService.SetAuctionEndAtAsync(
+            id,
+            request?.AuctionEndAt,
+            request?.DurationHours,
+            cancellationToken);
+        if (updated is null)
+        {
+            return NotFound(new { error = $"Product with ID {id} not found." });
+        }
+
+        return Ok(updated);
+    }
+
     [HttpPatch("{id:int}/status")]
     public async Task<ActionResult<ProductDto>> UpdateStatus(
         int id,
@@ -189,7 +208,12 @@ public class ProductsController(IProductService productService) : ControllerBase
 
         try
         {
-            var bid = await productService.AddBidAsync(id, request.Amount, TryGetCurrentUserId(), cancellationToken);
+            var bid = await productService.AddBidAsync(
+                id,
+                request.Amount,
+                TryGetCurrentUserId(),
+                cancellationToken,
+                request.MaxAmount);
             if (bid is null)
             {
                 return NotFound(new { error = $"Product with ID {id} not found." });

@@ -39,6 +39,43 @@ public class SmtpEmailSender(IOptions<EmailOptions> options) : IEmailSender
         await SendHtmlEmailAsync(email, $"You have been outbid on {listingTitle}", body);
     }
 
+    public async Task SendAuctionWonAsync(
+        string email,
+        string winnerName,
+        string listingTitle,
+        decimal winningAmount,
+        string adLink)
+    {
+        var body =
+            $"<p>Hi {WebUtility.HtmlEncode(winnerName)},</p>"
+            + $"<p>Congratulations! You won the auction for <strong>{WebUtility.HtmlEncode(listingTitle)}</strong> "
+            + $"with a winning bid of <strong>€{winningAmount:0.00}</strong>.</p>"
+            + $"<p><a href=\"{WebUtility.HtmlEncode(adLink)}\">Complete your order</a></p>";
+
+        await SendHtmlEmailAsync(email, $"You won the auction: {listingTitle}", body);
+    }
+
+    public async Task SendAuctionEndedSellerAsync(
+        string email,
+        string sellerName,
+        string listingTitle,
+        string? winnerName,
+        decimal? winningAmount,
+        string adLink)
+    {
+        var safeTitle = WebUtility.HtmlEncode(listingTitle);
+        var details = winningAmount.HasValue && !string.IsNullOrWhiteSpace(winnerName)
+            ? $"The auction for <strong>{safeTitle}</strong> has ended. Winner: <strong>{WebUtility.HtmlEncode(winnerName)}</strong> (€{winningAmount.Value:0.00})."
+            : $"The auction for <strong>{safeTitle}</strong> has ended without bids.";
+
+        var body =
+            $"<p>Hi {WebUtility.HtmlEncode(sellerName)},</p>"
+            + $"<p>{details}</p>"
+            + $"<p><a href=\"{WebUtility.HtmlEncode(adLink)}\">View listing</a></p>";
+
+        await SendHtmlEmailAsync(email, $"Auction ended: {listingTitle}", body);
+    }
+
     private async Task SendHtmlEmailAsync(string toEmail, string subject, string htmlBody)
     {
         ValidateOptions();

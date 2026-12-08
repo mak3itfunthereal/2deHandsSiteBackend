@@ -39,6 +39,12 @@ public interface IProductService
         bool boosted,
         CancellationToken cancellationToken = default);
 
+    Task<ProductDto?> SetAuctionEndAtAsync(
+        int id,
+        DateTime? auctionEndAt,
+        int? durationHours = null,
+        CancellationToken cancellationToken = default);
+
     Task<bool> SoftDeleteProductAsync(int id, CancellationToken cancellationToken = default);
 
     Task<bool> DeleteProductAsync(
@@ -50,7 +56,8 @@ public interface IProductService
         int listingId,
         decimal amount,
         int? bidderId = null,
-        CancellationToken cancellationToken = default);
+        CancellationToken cancellationToken = default,
+        decimal? maxAmount = null);
 
     Task<IReadOnlyList<CategoryDto>> GetCategoriesAsync(CancellationToken cancellationToken = default);
 }

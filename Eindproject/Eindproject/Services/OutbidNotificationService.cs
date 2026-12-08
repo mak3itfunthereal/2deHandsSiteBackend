@@ -36,7 +36,7 @@ public class OutbidNotificationService(
             ? "Bidder"
             : previousTopBid.Bidder!.Username;
 
-        var adLink = $"{ResolveFrontendBaseUrl()}/#/product/{listing.Id}";
+        var adLink = ResolveAdLink(configuration, listing.Id);
 
         try
         {
@@ -60,7 +60,12 @@ public class OutbidNotificationService(
         }
     }
 
-    private string ResolveFrontendBaseUrl()
+    public static string ResolveAdLink(IConfiguration configuration, int listingId)
+    {
+        return $"{ResolveFrontendBaseUrl(configuration)}/#/product/{listingId}";
+    }
+
+    private static string ResolveFrontendBaseUrl(IConfiguration configuration)
     {
         var configuredBase = configuration["Frontend:BaseUrl"];
         if (!string.IsNullOrWhiteSpace(configuredBase))

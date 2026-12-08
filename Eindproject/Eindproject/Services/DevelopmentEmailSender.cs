@@ -34,4 +34,31 @@ public class DevelopmentEmailSender(ILogger<DevelopmentEmailSender> logger)
 
         return Task.CompletedTask;
     }
+
+    public Task SendAuctionWonAsync(
+        string email,
+        string winnerName,
+        string listingTitle,
+        decimal winningAmount,
+        string adLink)
+    {
+        logger.LogInformation(
+            "Development auction won email for {Email} ({WinnerName}) on '{ListingTitle}': €{Amount}. Link: {AdLink}",
+            email, winnerName, listingTitle, winningAmount, adLink);
+        return Task.CompletedTask;
+    }
+
+    public Task SendAuctionEndedSellerAsync(
+        string email,
+        string sellerName,
+        string listingTitle,
+        string? winnerName,
+        decimal? winningAmount,
+        string adLink)
+    {
+        logger.LogInformation(
+            "Development auction ended seller email for {Email} ({SellerName}) on '{ListingTitle}': winner={Winner}, amount={Amount}. Link: {AdLink}",
+            email, sellerName, listingTitle, winnerName ?? "none", winningAmount, adLink);
+        return Task.CompletedTask;
+    }
 }

@@ -11,4 +11,19 @@ public interface IEmailSender
         decimal previousAmount,
         decimal newAmount,
         string adLink);
+
+    Task SendAuctionWonAsync(
+        string email,
+        string winnerName,
+        string listingTitle,
+        decimal winningAmount,
+        string adLink);
+
+    Task SendAuctionEndedSellerAsync(
+        string email,
+        string sellerName,
+        string listingTitle,
+        string? winnerName,
+        decimal? winningAmount,
+        string adLink);
 }
