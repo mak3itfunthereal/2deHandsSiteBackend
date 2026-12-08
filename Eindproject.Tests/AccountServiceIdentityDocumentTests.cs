@@ -61,6 +61,12 @@ public class AccountServiceIdentityDocumentTests
     {
         public Task SendPasswordResetAsync(string email, string resetLink) =>
             Task.CompletedTask;
+
+        public Task<bool> SendListingReportReviewAsync(
+            string email,
+            int listingId,
+            string reviewMessage) =>
+            Task.FromResult(false);
     }
 
     private sealed class InMemoryAccountRepository : IAccountRepository

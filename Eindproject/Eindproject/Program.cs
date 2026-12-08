@@ -51,6 +51,8 @@ builder.Services.AddScoped<IAccountRepository, AccountRepository>();
 builder.Services.AddScoped<IAccountService, AccountService>();
 builder.Services.AddScoped<IReviewRepository, ReviewRepository>();
 builder.Services.AddScoped<IReviewService, ReviewService>();
+builder.Services.AddScoped<IListingReportRepository, ListingReportRepository>();
+builder.Services.AddScoped<IListingReportService, ListingReportService>();
 builder.Services.Configure<EmailOptions>(
     builder.Configuration.GetSection("Email"));
 

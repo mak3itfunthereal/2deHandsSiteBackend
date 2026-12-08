@@ -14,4 +14,13 @@ public class DevelopmentEmailSender(ILogger<DevelopmentEmailSender> logger)
 
         return Task.CompletedTask;
     }
+
+    public Task<bool> SendListingReportReviewAsync(string email, int listingId, string reviewMessage)
+    {
+        logger.LogInformation(
+            "Development listing report review email prepared for listing {ListingId}.",
+            listingId);
+
+        return Task.FromResult(false);
+    }
 }

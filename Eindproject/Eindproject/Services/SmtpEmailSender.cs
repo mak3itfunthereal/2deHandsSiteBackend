@@ -36,6 +36,37 @@ public class SmtpEmailSender(IOptions<EmailOptions> options) : IEmailSender
         await client.SendMailAsync(message);
     }
 
+    public async Task<bool> SendListingReportReviewAsync(
+        string email,
+        int listingId,
+        string reviewMessage)
+    {
+        ValidateOptions();
+
+        using var message = new MailMessage
+        {
+            From = new MailAddress(emailOptions.FromAddress, emailOptions.FromName),
+            Subject = $"Update about your report for listing #{listingId}",
+            Body = $"We reviewed your report for listing #{listingId}.\n\n"
+                + $"{reviewMessage}\n\n"
+                + "Thank you for helping us keep the marketplace safe.",
+            IsBodyHtml = false
+        };
+        message.To.Add(email);
+
+        using var client = new SmtpClient(emailOptions.Host, emailOptions.Port)
+        {
+            EnableSsl = emailOptions.EnableSsl,
+            UseDefaultCredentials = false,
+            Credentials = new NetworkCredential(
+                emailOptions.Username,
+                emailOptions.Password)
+        };
+
+        await client.SendMailAsync(message);
+        return true;
+    }
+
     private void ValidateOptions()
     {
         if (string.IsNullOrWhiteSpace(emailOptions.Host)

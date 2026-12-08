@@ -14,6 +14,7 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.ApplyConfiguration(new Configurations.ReviewConfiguration());
+        modelBuilder.ApplyConfiguration(new Configurations.ListingReportConfiguration());
 
         modelBuilder.Entity<User>(entity =>
         {
