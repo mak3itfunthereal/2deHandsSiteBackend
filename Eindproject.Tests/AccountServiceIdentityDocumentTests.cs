@@ -83,6 +83,15 @@ public class AccountServiceIdentityDocumentTests
 
         public Task<User> CreateAsync(User user) => Task.FromResult(user);
 
+        public Task UpdateAsync(User user)
+        {
+            User = user;
+            return Task.CompletedTask;
+        }
+
+        public Task UpsertProfileAsync(int userId, string? city, string? bio) =>
+            Task.CompletedTask;
+
         public Task<PasswordResetToken?> GetPasswordResetTokenAsync(string tokenHash) =>
             Task.FromResult<PasswordResetToken?>(null);
 
