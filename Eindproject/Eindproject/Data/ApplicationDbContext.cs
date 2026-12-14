@@ -11,6 +11,10 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
 
     public DbSet<IdentityDocument> IdentityDocuments => Set<IdentityDocument>();
 
+    public DbSet<Listing> Listings => Set<Listing>();
+
+    public DbSet<Order> Orders => Set<Order>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.ApplyConfiguration(new Configurations.ReviewConfiguration());
@@ -59,6 +63,25 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
                 .WithOne()
                 .HasForeignKey<IdentityDocument>(document => document.UserId)
                 .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<Listing>(entity =>
+        {
+            entity.ToTable("listings");
+            entity.HasKey(listing => listing.Id);
+            entity.Property(listing => listing.Id).HasColumnName("id");
+            entity.Property(listing => listing.SellerId).HasColumnName("seller_id");
+            entity.Property(listing => listing.Status).HasColumnName("status").HasMaxLength(20);
+        });
+
+        modelBuilder.Entity<Order>(entity =>
+        {
+            entity.ToTable("orders");
+            entity.HasKey(order => order.Id);
+            entity.Property(order => order.Id).HasColumnName("id");
+            entity.Property(order => order.ListingId).HasColumnName("listing_id");
+            entity.Property(order => order.BuyerId).HasColumnName("buyer_id");
+            entity.Property(order => order.Status).HasColumnName("status").HasMaxLength(20);
         });
     }
 }
