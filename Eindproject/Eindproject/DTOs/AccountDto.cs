@@ -1,3 +1,5 @@
+using Eindproject.Models;
+
 namespace Eindproject.DTOs;
 
 public class AccountDto
@@ -13,4 +15,9 @@ public class AccountDto
     public DateTime CreatedAt { get; set; }
 
     public string Role { get; set; } = string.Empty;
+
+    public string IdentityVerificationStatus { get; set; } =
+        IdentityDocumentStatus.NotSubmitted;
+
+    public bool IdentityDocumentUploadEnabled { get; set; }
 }

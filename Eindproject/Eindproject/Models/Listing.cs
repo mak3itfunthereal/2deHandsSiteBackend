@@ -20,13 +20,13 @@ public class Listing
 
     public bool AllowDirectBuy { get; set; } = true;
 
-    public string ItemCondition { get; set; } = string.Empty;
+    public string ItemCondition { get; set; } = "good";
 
     public string Status { get; set; } = "active";
 
-    public DateTime CreatedAt { get; set; }
+    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 
-    public DateTime UpdatedAt { get; set; }
+    public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
 
     public User? Seller { get; set; }
 

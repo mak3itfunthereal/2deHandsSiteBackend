@@ -5,15 +5,61 @@ namespace Eindproject.Repositories;
 
 public interface IProductRepository
 {
-    Task<List<Listing>> GetAllAsync(ProductFilterQuery filter);
+    Task EnsureSeedDataAsync(CancellationToken cancellationToken = default);
 
-    Task<Listing?> GetByIdAsync(int id);
+    Task<IReadOnlyList<Listing>> GetAllAsync(
+        string? query = null,
+        string? category = null,
+        decimal? minPrice = null,
+        decimal? maxPrice = null,
+        string? condition = null,
+        string? status = null,
+        CancellationToken cancellationToken = default);
 
-    Task<Category?> ResolveCategoryAsync(string? categoryNameOrSlug);
+    Task<Listing?> GetByIdAsync(
+        int id,
+        bool includeArchived = false,
+        CancellationToken cancellationToken = default);
 
-    Task<Listing> CreateAsync(Listing listing);
+    Task<Dictionary<int, UserProfile>> GetSellerProfilesAsync(
+        IEnumerable<int> sellerIds,
+        CancellationToken cancellationToken = default);
 
-    Task UpdateAsync(Listing listing, List<string>? newImageUrls);
+    Task<IReadOnlyList<Category>> GetCategoriesAsync(CancellationToken cancellationToken = default);
 
-    Task<bool> DeleteAsync(int id);
+    Task<Category> ResolveOrCreateCategoryAsync(
+        string? categoryName,
+        CancellationToken cancellationToken = default);
+
+    Task<int> ResolveSellerIdAsync(
+        int? preferredSellerId,
+        CancellationToken cancellationToken = default);
+
+    Task<Listing> CreateAsync(
+        Listing listing,
+        IReadOnlyList<string> imageUrls,
+        CancellationToken cancellationToken = default);
+
+    Task<Listing?> UpdateAsync(
+        int id,
+        Action<Listing> updateAction,
+        IReadOnlyList<string>? imageUrls,
+        CancellationToken cancellationToken = default);
+
+    Task<Listing?> UpdateStatusAsync(
+        int id,
+        string status,
+        CancellationToken cancellationToken = default);
+
+    Task<bool> SoftDeleteAsync(
+        int id,
+        CancellationToken cancellationToken = default);
+
+    Task<IReadOnlyList<string>?> DeleteAsync(int id, CancellationToken cancellationToken = default);
+
+    Task<Bid?> AddBidAsync(
+        int listingId,
+        int bidderId,
+        decimal amount,
+        CancellationToken cancellationToken = default);
 }
