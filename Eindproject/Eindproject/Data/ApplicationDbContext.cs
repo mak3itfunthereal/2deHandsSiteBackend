@@ -13,10 +13,6 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
 
     public DbSet<IdentityDocument> IdentityDocuments => Set<IdentityDocument>();
 
-    public DbSet<Listing> Listings => Set<Listing>();
-
-    public DbSet<Order> Orders => Set<Order>();
-
     public DbSet<Category> Categories => Set<Category>();
 
     public DbSet<Listing> Listings => Set<Listing>();
@@ -26,6 +22,7 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
     public DbSet<Bid> Bids => Set<Bid>();
 
     public DbSet<Favorite> Favorites => Set<Favorite>();
+
     public DbSet<Conversation> Conversations => Set<Conversation>();
 
     public DbSet<Message> Messages => Set<Message>();
@@ -100,25 +97,6 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
                 .WithOne()
                 .HasForeignKey<IdentityDocument>(document => document.UserId)
                 .OnDelete(DeleteBehavior.Cascade);
-        });
-
-        modelBuilder.Entity<Listing>(entity =>
-        {
-            entity.ToTable("listings");
-            entity.HasKey(listing => listing.Id);
-            entity.Property(listing => listing.Id).HasColumnName("id");
-            entity.Property(listing => listing.SellerId).HasColumnName("seller_id");
-            entity.Property(listing => listing.Status).HasColumnName("status").HasMaxLength(20);
-        });
-
-        modelBuilder.Entity<Order>(entity =>
-        {
-            entity.ToTable("orders");
-            entity.HasKey(order => order.Id);
-            entity.Property(order => order.Id).HasColumnName("id");
-            entity.Property(order => order.ListingId).HasColumnName("listing_id");
-            entity.Property(order => order.BuyerId).HasColumnName("buyer_id");
-            entity.Property(order => order.Status).HasColumnName("status").HasMaxLength(20);
         });
 
         modelBuilder.Entity<Category>(entity =>
@@ -274,67 +252,6 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
                 .OnDelete(DeleteBehavior.NoAction);
         });
 
-        modelBuilder.Entity<Listing>(entity =>
-        {
-            entity.ToTable("listings");
-            entity.HasKey(listing => listing.Id);
-            entity.Property(listing => listing.Id).HasColumnName("id");
-            entity.Property(listing => listing.SellerId).HasColumnName("seller_id");
-            entity.Property(listing => listing.CategoryId).HasColumnName("category_id");
-            entity.Property(listing => listing.Title).HasColumnName("title").HasMaxLength(150);
-            entity.Property(listing => listing.Description).HasColumnName("description");
-            entity.Property(listing => listing.AskingPrice).HasColumnName("asking_price").HasPrecision(10, 2);
-            entity.Property(listing => listing.MinBidPrice).HasColumnName("min_bid_price").HasPrecision(10, 2);
-            entity.Property(listing => listing.AllowBidding).HasColumnName("allow_bidding");
-            entity.Property(listing => listing.AllowDirectBuy).HasColumnName("allow_direct_buy");
-            entity.Property(listing => listing.ItemCondition).HasColumnName("item_condition").HasMaxLength(20);
-            entity.Property(listing => listing.Status).HasColumnName("status").HasMaxLength(20);
-            entity.Property(listing => listing.CreatedAt).HasColumnName("created_at");
-            entity.Property(listing => listing.UpdatedAt).HasColumnName("updated_at");
-
-            entity.HasOne(listing => listing.Seller)
-                .WithMany()
-                .HasForeignKey(listing => listing.SellerId);
-
-            entity.HasOne(listing => listing.Category)
-                .WithMany()
-                .HasForeignKey(listing => listing.CategoryId);
-        });
-
-        modelBuilder.Entity<ListingImage>(entity =>
-        {
-            entity.ToTable("listing_images");
-            entity.HasKey(image => image.Id);
-            entity.Property(image => image.Id).HasColumnName("id");
-            entity.Property(image => image.ListingId).HasColumnName("listing_id");
-            entity.Property(image => image.ImageUrl).HasColumnName("image_url").HasMaxLength(500);
-            entity.Property(image => image.DisplayOrder).HasColumnName("display_order");
-
-            entity.HasOne(image => image.Listing)
-                .WithMany(listing => listing.Images)
-                .HasForeignKey(image => image.ListingId);
-        });
-
-        modelBuilder.Entity<Bid>(entity =>
-        {
-            entity.ToTable("bids");
-            entity.HasKey(bid => bid.Id);
-            entity.Property(bid => bid.Id).HasColumnName("id");
-            entity.Property(bid => bid.ListingId).HasColumnName("listing_id");
-            entity.Property(bid => bid.BidderId).HasColumnName("bidder_id");
-            entity.Property(bid => bid.Amount).HasColumnName("amount").HasPrecision(10, 2);
-            entity.Property(bid => bid.Status).HasColumnName("status").HasMaxLength(20);
-            entity.Property(bid => bid.CreatedAt).HasColumnName("created_at");
-
-            entity.HasOne(bid => bid.Listing)
-                .WithMany(listing => listing.Bids)
-                .HasForeignKey(bid => bid.ListingId);
-
-            entity.HasOne(bid => bid.Bidder)
-                .WithMany()
-                .HasForeignKey(bid => bid.BidderId);
-        });
-
         modelBuilder.Entity<Favorite>(entity =>
         {
             entity.ToTable("favorites");
@@ -345,11 +262,13 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
 
             entity.HasOne(favorite => favorite.User)
                 .WithMany()
-                .HasForeignKey(favorite => favorite.UserId);
+                .HasForeignKey(favorite => favorite.UserId)
+                .OnDelete(DeleteBehavior.NoAction);
 
             entity.HasOne(favorite => favorite.Listing)
                 .WithMany(listing => listing.Favorites)
-                .HasForeignKey(favorite => favorite.ListingId);
+                .HasForeignKey(favorite => favorite.ListingId)
+                .OnDelete(DeleteBehavior.NoAction);
         });
     }
 }

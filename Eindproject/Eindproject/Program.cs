@@ -46,9 +46,6 @@ builder.Services.AddDbContext<ApplicationDbContext>(options =>
 });
 builder.Services.AddHealthChecks();
 
-builder.Services.AddDbContext<ApplicationDbContext>(options =>
-    options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
-
 var jwtKey = builder.Configuration["Jwt:Key"]
     ?? throw new InvalidOperationException("Jwt:Key is not configured.");
 

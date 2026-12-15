@@ -22,6 +22,8 @@ public class DevelopmentEmailSender(ILogger<DevelopmentEmailSender> logger)
             listingId);
 
         return Task.FromResult(false);
+    }
+
     public Task SendOutbidNotificationAsync(
         string email,
         string bidderName,

@@ -1,5 +1,7 @@
 <Solution>
   <Project Path="Eindproject.Tests/Eindproject.Tests.csproj" />
   <Project Path="Eindproject/Eindproject.csproj" />
-  <Project Path="../Eindproject.Tests/Eindproject.Tests.csproj" />
+  <Folder Name="/AdditionalTests/">
+    <Project Path="../Eindproject.Tests/Eindproject.Tests.csproj" />
+  </Folder>
 </Solution>

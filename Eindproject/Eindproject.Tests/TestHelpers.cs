@@ -36,6 +36,9 @@ public class FakeEmailSender : IEmailSender
 
     public Task SendPasswordResetAsync(string email, string resetLink) => Task.CompletedTask;
 
+    public Task<bool> SendListingReportReviewAsync(string email, int listingId, string reviewMessage) =>
+        Task.FromResult(false);
+
     public Task SendOutbidNotificationAsync(
         string email,
         string bidderName,

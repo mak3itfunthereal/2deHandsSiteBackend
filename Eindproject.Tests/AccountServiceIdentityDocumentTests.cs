@@ -67,6 +67,32 @@ public class AccountServiceIdentityDocumentTests
             int listingId,
             string reviewMessage) =>
             Task.FromResult(false);
+
+        public Task SendOutbidNotificationAsync(
+            string email,
+            string bidderName,
+            string listingTitle,
+            decimal previousAmount,
+            decimal newAmount,
+            string adLink) =>
+            Task.CompletedTask;
+
+        public Task SendAuctionWonAsync(
+            string email,
+            string winnerName,
+            string listingTitle,
+            decimal winningAmount,
+            string adLink) =>
+            Task.CompletedTask;
+
+        public Task SendAuctionEndedSellerAsync(
+            string email,
+            string sellerName,
+            string listingTitle,
+            string? winnerName,
+            decimal? winningAmount,
+            string adLink) =>
+            Task.CompletedTask;
     }
 
     private sealed class InMemoryAccountRepository : IAccountRepository
