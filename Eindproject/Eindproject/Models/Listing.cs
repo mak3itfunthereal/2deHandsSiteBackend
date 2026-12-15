@@ -35,4 +35,6 @@ public class Listing
     public ICollection<ListingImage> Images { get; set; } = new List<ListingImage>();
 
     public ICollection<Bid> Bids { get; set; } = new List<Bid>();
+
+    public ICollection<Favorite> Favorites { get; set; } = new List<Favorite>();
 }
