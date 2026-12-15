@@ -41,4 +41,7 @@ appsettings.*.local.json
 *.db
 *.db-shm
 *.db-wal
+
+# Uploaded media files
+**/App_Data/
 /session-state
