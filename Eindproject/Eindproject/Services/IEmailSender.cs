@@ -4,6 +4,7 @@ public interface IEmailSender
 {
     Task SendPasswordResetAsync(string email, string resetLink);
 
+    Task<bool> SendListingReportReviewAsync(string email, int listingId, string reviewMessage);
     Task SendOutbidNotificationAsync(
         string email,
         string bidderName,

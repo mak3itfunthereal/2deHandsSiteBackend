@@ -54,6 +54,70 @@ public class AccountService(
         return accountRepository.GetByIdAsync(id);
     }
 
+    public async Task<string> GetIdentityVerificationStatusAsync(int userId)
+    {
+        var document = await accountRepository.GetIdentityDocumentAsync(userId);
+        return document?.Status ?? IdentityDocumentStatus.NotSubmitted;
+    }
+
+    public async Task<bool> SubmitIdentityDocumentAsync(
+        int userId,
+        string contentType,
+        byte[] documentData)
+    {
+        if (await accountRepository.GetByIdAsync(userId) is null)
+        {
+            return false;
+        }
+
+        var document = await accountRepository.GetIdentityDocumentAsync(userId);
+        if (document?.Status is IdentityDocumentStatus.Pending or IdentityDocumentStatus.Verified)
+        {
+            return false;
+        }
+
+        document ??= new IdentityDocument { UserId = userId };
+        document.DocumentData = documentData;
+        document.ContentType = contentType;
+        document.Status = IdentityDocumentStatus.Pending;
+        document.UploadedAt = DateTime.UtcNow;
+        document.ReviewedAt = null;
+
+        await accountRepository.SaveIdentityDocumentAsync(document);
+        return true;
+    }
+
+    public Task<IdentityDocument?> GetIdentityDocumentForReviewAsync(int userId)
+    {
+        return accountRepository.GetIdentityDocumentAsync(userId);
+    }
+
+    public Task<List<PendingIdentityDocumentDto>> GetPendingIdentityDocumentsAsync()
+    {
+        return accountRepository.GetPendingIdentityDocumentsAsync();
+    }
+
+    public async Task<string?> ReviewIdentityDocumentAsync(int userId, string decision)
+    {
+        if (decision is not IdentityDocumentStatus.Verified and not IdentityDocumentStatus.Rejected)
+        {
+            return null;
+        }
+
+        var document = await accountRepository.GetIdentityDocumentAsync(userId);
+        if (document?.Status != IdentityDocumentStatus.Pending || document.DocumentData is null)
+        {
+            return null;
+        }
+
+        document.Status = decision;
+        document.DocumentData = null;
+        document.ReviewedAt = DateTime.UtcNow;
+
+        await accountRepository.SaveIdentityDocumentAsync(document);
+        return document.Status;
+    }
+
     public async Task<AccountDto?> RegisterAsync(RegisterRequestDto request)
     {
         ArgumentNullException.ThrowIfNull(request);

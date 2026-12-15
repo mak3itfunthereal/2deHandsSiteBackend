@@ -38,6 +38,9 @@ secrets.json
 appsettings.*.local.json
 *.mdf
 *.ldf
+*.db
+*.db-shm
+*.db-wal
 
 # Uploaded media files
 **/App_Data/

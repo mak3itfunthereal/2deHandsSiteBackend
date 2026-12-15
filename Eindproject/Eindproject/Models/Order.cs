@@ -8,6 +8,8 @@ public class Order
 
     public int BuyerId { get; set; }
 
+    public string Status { get; set; } = "pending";
+}
     public decimal AgreedPrice { get; set; }
 
     public decimal BuyerProtectionFee { get; set; } = 0.99m;
